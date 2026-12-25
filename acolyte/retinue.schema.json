@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://example.invalid/acolyte/retinue.schema.json",
+  "$id": "https://github.com/jonasfalsen-cmyk/killteamjsonAcolyte/blob/acolyte-foundation/acolyte/retinue.schema.json",
   "title": "Acolyte campaign data",
   "type": "object",
   "required": [
