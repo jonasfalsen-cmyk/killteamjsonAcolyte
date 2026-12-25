@@ -1,0 +1,336 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.invalid/acolyte/retinue.schema.json",
+  "title": "Acolyte campaign data",
+  "type": "object",
+  "required": [
+    "ordos",
+    "leaders",
+    "followers",
+    "equipment",
+    "rules"
+  ],
+  "properties": {
+    "ordos": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/ordo"
+      }
+    },
+    "leaders": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/leader"
+      }
+    },
+    "followers": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/follower"
+      }
+    },
+    "equipment": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/equipment"
+      }
+    },
+    "rules": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/rule"
+      }
+    }
+  },
+  "$defs": {
+    "id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "ordo": {
+      "type": "object",
+      "required": [
+        "id",
+        "name"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "name": {
+          "type": "string"
+        },
+        "description": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
+    },
+    "leader": {
+      "type": "object",
+      "required": [
+        "id",
+        "name",
+        "dv"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "name": {
+          "type": "string"
+        },
+        "dv": {
+          "type": "number",
+          "minimum": 0
+        },
+        "ordo": {
+          "type": "string"
+        },
+        "tags": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "ruleIds": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "startingOptions": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "additionalProperties": true
+    },
+    "follower": {
+      "type": "object",
+      "required": [
+        "id",
+        "name",
+        "dv",
+        "availability"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "name": {
+          "type": "string"
+        },
+        "dv": {
+          "type": "number",
+          "minimum": 0
+        },
+        "wpLimit": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "availability": {
+          "enum": [
+            "shared",
+            "ordo"
+          ]
+        },
+        "ordos": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "string"
+          }
+        },
+        "tags": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "recruitmentCost": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "equipmentIds": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "ruleIds": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "source": {
+          "type": "string"
+        },
+        "status": {
+          "enum": [
+            "confirmed",
+            "placeholder",
+            "needs-review"
+          ]
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "availability": {
+                "const": "ordo"
+              }
+            },
+            "required": [
+              "availability"
+            ]
+          },
+          "then": {
+            "required": [
+              "ordos"
+            ],
+            "properties": {
+              "ordos": {
+                "minItems": 1
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "availability": {
+                "const": "shared"
+              }
+            },
+            "required": [
+              "availability"
+            ]
+          },
+          "then": {
+            "properties": {
+              "ordos": {
+                "maxItems": 0
+              }
+            }
+          }
+        }
+      ],
+      "additionalProperties": true
+    },
+    "equipment": {
+      "type": "object",
+      "required": [
+        "id",
+        "name"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "name": {
+          "type": "string"
+        },
+        "cost": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "availability": {
+          "enum": [
+            "shared",
+            "ordo",
+            "follower",
+            "leader"
+          ]
+        },
+        "ordos": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "followerIds": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "leaderIds": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "restrictions": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "description": {
+          "type": "string"
+        },
+        "status": {
+          "enum": [
+            "confirmed",
+            "placeholder",
+            "needs-review"
+          ]
+        }
+      },
+      "additionalProperties": true
+    },
+    "rule": {
+      "type": "object",
+      "required": [
+        "id",
+        "name",
+        "scope"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "name": {
+          "type": "string"
+        },
+        "scope": {
+          "enum": [
+            "global",
+            "leader",
+            "ordo",
+            "follower",
+            "equipment"
+          ]
+        },
+        "description": {
+          "type": "string"
+        },
+        "when": {
+          "type": "object"
+        },
+        "source": {
+          "type": "string"
+        },
+        "status": {
+          "enum": [
+            "confirmed",
+            "placeholder",
+            "needs-review"
+          ]
+        }
+      },
+      "additionalProperties": true
+    }
+  }
+}
