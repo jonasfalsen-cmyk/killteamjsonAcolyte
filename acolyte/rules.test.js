@@ -5,6 +5,7 @@ import {
   getApplicableRules,
   getAvailableFollowers,
   getFollowerWPLimit,
+  getRetinueDV,
   getStartingEP,
   getStartingRetinueDV,
   validateStartingRetinue,
@@ -16,9 +17,14 @@ test("campaign defaults match the agreed baseline", () => {
   assert.equal(getStartingRetinueDV(), 5);
 });
 
-test("starting EP equals leader DV", () => {
-  assert.equal(getStartingEP({ id: "leader-a", dv: 4 }), 4);
-  assert.throws(() => getStartingEP({ dv: null }), TypeError);
+test("every operative contributes DV to the retinue total", () => {
+  assert.equal(getRetinueDV([{ dv: 1 }, { dv: 1 }, { dv: 2 }]), 4);
+  assert.throws(() => getRetinueDV([{ dv: null }]), TypeError);
+});
+
+test("starting EP equals combined retinue DV", () => {
+  assert.equal(getStartingEP(5), 5);
+  assert.throws(() => getStartingEP(null), TypeError);
 });
 
 test("followers use WP 3 unless an individual limit overrides it", () => {
@@ -51,27 +57,37 @@ test("conditional rules filter out rules for other leader types and Ordos", () =
   assert.deepEqual(visible.map((rule) => rule.id), ["always", "parish", "hereticus"]);
 });
 
-test("starting retinue validation enforces follower DV allowance and Ordo availability", () => {
+test("starting retinue validation includes leader DV and derives EP from total retinue DV", () => {
   const data = {
     followers: [
-      { id: "shared-a", name: "Shared A", dv: 2, availability: "shared" },
-      { id: "restricted", name: "Restricted", dv: 4, availability: "ordo", ordos: ["ordo-xenos"] },
+      { id: "shared-a", name: "Shared A", dv: 1, availability: "shared" },
+      { id: "restricted", name: "Restricted", dv: 1, availability: "ordo", ordos: ["ordo-xenos"] },
     ],
   };
   const valid = validateStartingRetinue({
-    leader: { id: "leader", dv: 3, ordo: "ordo-hereticus" },
-    followers: [{ followerId: "shared-a", count: 2 }],
+    leader: { id: "leader", dv: 1, ordo: "ordo-hereticus" },
+    followers: [{ followerId: "shared-a", count: 4 }],
     data,
   });
   assert.equal(valid.valid, true);
+  assert.equal(valid.leaderDV, 1);
   assert.equal(valid.followerDV, 4);
-  assert.equal(valid.startingEP, 3);
+  assert.equal(valid.retinueDV, 5);
+  assert.equal(valid.startingEP, 5);
 
-  const invalid = validateStartingRetinue({
-    leader: { id: "leader", dv: 3, ordo: "ordo-hereticus" },
+  const overLimit = validateStartingRetinue({
+    leader: { id: "leader", dv: 1, ordo: "ordo-hereticus" },
+    followers: [{ followerId: "shared-a", count: 5 }],
+    data,
+  });
+  assert.equal(overLimit.valid, false);
+  assert.equal(overLimit.retinueDV, 6);
+
+  const unavailable = validateStartingRetinue({
+    leader: { id: "leader", dv: 1, ordo: "ordo-hereticus" },
     followers: [{ followerId: "restricted" }],
     data,
   });
-  assert.equal(invalid.valid, false);
-  assert.equal(invalid.errors.length, 1);
+  assert.equal(unavailable.valid, false);
+  assert.match(unavailable.errors[0], /not available/);
 });
