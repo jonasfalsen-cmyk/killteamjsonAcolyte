@@ -92,10 +92,14 @@ export function validateStartingRetinue({ leader, followers = [], campaign = {},
       errors.push(`Invalid count for ${follower.name}.`);
       continue;
     }
+    if (!Number.isFinite(follower.dv) || follower.dv < 0) {
+      errors.push(`${follower.name} is missing a valid non-negative DV value.`);
+      continue;
+    }
     if (!isFollowerAvailable(follower, selectedOrdo)) {
       errors.push(`${follower.name} is not available to the selected Ordo.`);
     }
-    totalDV += (follower.dv ?? 0) * count;
+    totalDV += follower.dv * count;
   }
 
   const startingDV = getStartingRetinueDV(campaign);
