@@ -36,23 +36,27 @@ button,.button{border:1px solid var(--line);background:var(--panel2);color:var(-
 <section class="panel">
 <h2>01 · Retinue identity</h2>
 <div class="grid2">
-<div class="field"><label for="retinueName">Retinue name</label><input id="retinueName" placeholder="The Emperor's instruments"></div>
-<div class="field"><label for="ordo">Inquisitorial Ordo</label><select id="ordo"><option value="">Select Ordo…</option><option>Hereticus</option><option>Malleus</option><option>Xenos</option><option>Minoris</option><option>Unaffiliated</option></select></div>
+<div class="field"><label for="retinueName">Retinue name</label><input id="retinueName" placeholder="Name your retinue"></div>
+<div class="field"><label for="ordo">Inquisitorial Ordo</label><select id="ordo"><option value="">Choose Ordo…</option><option>Hereticus</option><option>Malleus</option><option>Xenos</option><option>Minoris</option><option>Unaffiliated</option></select></div>
+<div class="field"><label for="alignment">Inquisitorial philosophy</label><select id="alignment"><option value="">Choose philosophy…</option><option value="Puritan">Puritan</option><option value="Radical">Radical</option></select></div>
+<div class="field"><label for="campaignNotes">Campaign notes</label><input id="campaignNotes" placeholder="Optional notes"></div>
 </div>
-<div class="field" style="margin-top:12px"><label for="campaignNotes">Campaign notes</label><textarea id="campaignNotes" placeholder="Objectives, background, special campaign details…"></textarea></div>
 </section>
 <section class="panel">
 <div class="row between"><h2>02 · Inquisitorial leader</h2><span class="pill">Required</span></div>
+<div class="operative">
 <div class="grid2">
-<div class="field"><label for="leaderName">Leader name / type</label><input id="leaderName" placeholder="Inquisitor"></div>
+<div class="field"><label for="leaderName">Leader name / type</label><input id="leaderName" placeholder="Choose or name your Inquisitor"></div>
+<div class="field"><label for="leaderLevel">Leader level</label><input id="leaderLevel" type="number" min="1" step="1" value="1"></div>
 <div class="field"><label for="leaderDV">Leader DV</label><input id="leaderDV" type="number" min="0" step="1" value="1"></div>
 </div>
-<div class="field" style="margin-top:12px"><label for="leaderRules">Leader-specific rules / traits</label><textarea id="leaderRules" placeholder="Only rules applicable to this leader and selected Ordo…"></textarea></div>
+<div class="field" style="margin-top:12px"><label for="leaderRules">Leader-specific rules / traits</label><textarea id="leaderRules" placeholder="Leader-specific rules…"></textarea></div>
+</div>
 </section>
 <section class="panel">
-<div class="row between"><h2>03 · Followers</h2><button class="primary" id="addFollowerBtn">+ Add follower</button></div>
-<p class="muted small">Only followers marked Shared or matching the selected Ordo should be added. Each follower is an operative with their own DV.</p>
-<div id="followers"><div class="empty">No followers added yet. Add one to begin building the retinue.</div></div>
+<div class="row between"><h2>03 · Followers</h2><button class="primary" id="addFollowerBtn">+ Add follower slot</button></div>
+<p class="muted small">Your starting retinue has three follower slots. Add another slot when your leader earns the capacity to recruit an additional follower.</p>
+<div id="followers"></div>
 </section>
 <section class="panel">
 <h2>04 · Equipment & requisitions</h2>
@@ -95,7 +99,7 @@ button,.button{border:1px solid var(--line);background:var(--panel2);color:var(-
 <div class="row between"><h2>Add follower</h2><button data-close="followerModal">Close</button></div>
 <div class="field"><label for="followerSelect">Choose from follower catalogue</label><select id="followerSelect"></select></div>
 <div id="followerInfo" class="rule-note">Choose a follower to view its availability and WP limit.</div>
-<div class="grid2" style="margin-top:12px"><div class="field"><label for="followerQty">Number of operatives</label><input id="followerQty" type="number" min="1" max="20" value="1"></div><div class="field"><label for="followerDV">DV per operative</label><input id="followerDV" type="number" min="0" step="1" value="1"></div></div>
+<div class="field" style="margin-top:12px"><label for="followerDV">Follower DV</label><input id="followerDV" type="number" min="0" step="1" value="1"></div>
 <div class="actions"><button class="primary" id="confirmFollower">Add to retinue</button></div>
 </div></div>
 <div class="modal" id="catalogueModal"><div class="modal-card">
@@ -116,30 +120,34 @@ const ORDOS=["Hereticus","Malleus","Xenos","Minoris","Unaffiliated"];
 const KEY="acolyte-retinue-v1", CATKEY="acolyte-follower-catalogue-v1";
 let catalogue=JSON.parse(localStorage.getItem(CATKEY)||"null")||[];
 let followers=[];
+let followerSlots=3;
+let activeSlot=0;
 function esc(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
 function available(entry){const selected=$("ordo").value;return entry.availability==="Shared"||(selected&&entry.availability===selected);}
 function renderCatalogue(){const sel=$("followerSelect");const usable=catalogue.filter(available);sel.innerHTML='<option value="">Choose follower…</option>'+usable.map(x=>'<option value="'+esc(x.id)+'">'+esc(x.name)+' · DV '+x.dv+' · WP '+x.wp+'</option>').join("");$("catalogueList").innerHTML=catalogue.length?catalogue.map(x=>'<div class="catalogue-row"><strong>'+esc(x.name)+'</strong><span>DV '+x.dv+'</span><span>WP '+x.wp+'</span><span class="pill">'+esc(x.availability)+'</span><button class="danger" data-delete-cat="'+esc(x.id)+'">Remove</button></div>').join(""):'<div class="empty">Catalogue is empty. Add your first follower above.</div>'; }
-function renderFollowers(){const host=$("followers");if(!followers.length){host.innerHTML='<div class="empty">No followers added yet. Add one to begin building the retinue.</div>';return;}host.innerHTML=followers.map((f,i)=>'<div class="operative"><div class="operative-head"><div><div class="operative-name">'+esc(f.name)+(f.qty>1?' × '+f.qty:'')+'</div><div class="small muted">'+esc(f.availability)+' · WP limit '+f.wp+'</div></div><button class="danger" data-remove-follower="'+i+'">Remove</button></div><div class="stats"><span class="stat">DV '+f.dv+' each</span><span class="stat">Total DV '+(f.dv*f.qty)+'</span><span class="stat">'+f.qty+' operative'+(f.qty===1?'':'s')+'</span></div></div>').join("");}
-function update(){const ldv=Math.max(0,Number($("leaderDV").value)||0);const fdv=followers.reduce((n,f)=>n+Math.max(0,Number(f.dv)||0)*Math.max(0,Number(f.qty)||0),0);const total=ldv+fdv;const count=1+followers.reduce((n,f)=>n+f.qty,0);$("totalDV").textContent=total;$("startingEP").textContent=total;$("operativeCount").textContent=count;$("dvMeter").style.width=Math.min(100,total/5*100)+"%";$("dvText").textContent=total+" / 5 DV";const issues=[];if(!$("leaderName").value.trim())issues.push("Enter a leader.");if(!$("ordo").value)issues.push("Select an Ordo.");if(total>5)issues.push("Retinue exceeds the starting allowance by "+(total-5)+" DV.");if(total<1)issues.push("Retinue must have at least 1 DV.");for(const f of followers){if(f.availability!=="Shared"&&f.availability!==$("ordo").value)issues.push(f.name+" is restricted to "+f.availability+".");}const box=$("validation");box.className="status "+(issues.length?"warn":"ok");box.textContent=issues.length?issues.join(" "):"Starting retinue is within the 5 DV allowance. Starting EP: "+total+".";renderFollowers();}
+function renderFollowers(){const host=$("followers");host.innerHTML=Array.from({length:followerSlots},(_,i)=>{const f=followers[i];return f?'<div class="operative"><div class="operative-head"><div><div class="operative-name">Follower slot '+(i+1)+' · '+esc(f.name)+'</div><div class="small muted">'+esc(f.availability)+' · WP limit '+f.wp+'</div></div><button class="danger" data-remove-follower="'+i+'">Clear slot</button></div><div class="stats"><span class="stat">DV '+f.dv+'</span><span class="stat">WP limit '+f.wp+'</span></div></div>':'<div class="operative"><div class="operative-head"><div><div class="operative-name">Follower slot '+(i+1)+'</div><div class="small muted">Empty slot</div></div><button data-assign-follower="'+i+'">Choose follower</button></div></div>';}).join("");}
+function update(){const ldv=Math.max(0,Number($("leaderDV").value)||0);const fdv=followers.reduce((n,f)=>n+(f?Math.max(0,Number(f.dv)||0):0),0);const total=ldv+fdv;const count=1+followers.filter(Boolean).length;$("totalDV").textContent=total;$("startingEP").textContent=total;$("operativeCount").textContent=count;$("dvMeter").style.width=Math.min(100,total/5*100)+"%";$("dvText").textContent=total+" / 5 DV";const issues=[];if(!$("leaderName").value.trim())issues.push("Enter a leader.");if(!$("ordo").value)issues.push("Select an Ordo.");if(!$("alignment").value)issues.push("Choose Puritan or Radical.");if(total>5)issues.push("Retinue exceeds the starting allowance by "+(total-5)+" DV.");if(total<1)issues.push("Retinue must have at least 1 DV.");for(const f of followers){if(f.availability!=="Shared"&&f.availability!==$("ordo").value)issues.push(f.name+" is restricted to "+f.availability+".");}const box=$("validation");box.className="status "+(issues.length?"warn":"ok");box.textContent=issues.length?issues.join(" "):"Starting retinue is within the 5 DV allowance. Starting EP: "+total+".";renderFollowers();}
 function showModal(id){$(id).classList.add("open");}function closeModal(id){$(id).classList.remove("open");}
-$("addFollowerBtn").onclick=()=>{renderCatalogue();$("followerQty").value=1;const first=$("followerSelect").options[1];$("followerSelect").value=first?first.value:"";setFollowerInfo();showModal("followerModal");};
+function openFollowerSlot(slot){activeSlot=slot;renderCatalogue();const first=$("followerSelect").options[1];$("followerSelect").value=first?first.value:"";setFollowerInfo();showModal("followerModal");}
+$("addFollowerBtn").onclick=()=>{followerSlots++;renderFollowers();openFollowerSlot(followerSlots-1);};
+$("followers").onclick=e=>{const remove=e.target.closest("[data-remove-follower]");if(remove){followers[Number(remove.dataset.removeFollower)]=null;update();return;}const assign=e.target.closest("[data-assign-follower]");if(assign)openFollowerSlot(Number(assign.dataset.assignFollower));};
 $("followerSelect").onchange=setFollowerInfo;
 function setFollowerInfo(){const e=catalogue.find(x=>x.id===$("followerSelect").value);$("followerInfo").textContent=e?e.name+" · Availability: "+e.availability+" · WP limit: "+e.wp+" · Default DV: "+e.dv:"No follower selected. Add entries in Manage follower catalogue.";if(e)$("followerDV").value=e.dv;}
-$("confirmFollower").onclick=()=>{const e=catalogue.find(x=>x.id===$("followerSelect").value);if(!e){alert("Choose a follower from the catalogue first.");return;}const qty=Math.max(1,Math.min(20,Number($("followerQty").value)||1));const dv=Math.max(0,Number($("followerDV").value)||0);followers.push({id:e.id,name:e.name,availability:e.availability,wp:e.wp,dv,qty});closeModal("followerModal");update();};
+$("confirmFollower").onclick=()=>{const e=catalogue.find(x=>x.id===$("followerSelect").value);if(!e){alert("Choose a follower from the catalogue first.");return;}const dv=Math.max(0,Number($("followerDV").value)||0);followers[activeSlot]={id:e.id,name:e.name,availability:e.availability,wp:e.wp,dv};closeModal("followerModal");update();};
 $("catalogueBtn").onclick=()=>{renderCatalogue();showModal("catalogueModal");};
 $("saveCatalogueEntry").onclick=()=>{const name=$("catName").value.trim();if(!name){alert("Enter a follower name.");return;}catalogue.push({id:"f-"+Date.now()+"-"+Math.random().toString(36).slice(2,7),name,dv:Math.max(0,Number($("catDV").value)||0),wp:Math.max(0,Number($("catWP").value)||0),availability:$("catOrdo").value});localStorage.setItem(CATKEY,JSON.stringify(catalogue));$("catName").value="";renderCatalogue();update();};
 $("catalogueList").onclick=e=>{const b=e.target.closest("[data-delete-cat]");if(!b)return;catalogue=catalogue.filter(x=>x.id!==b.dataset.deleteCat);localStorage.setItem(CATKEY,JSON.stringify(catalogue));renderCatalogue();};
-$("followers").onclick=e=>{const b=e.target.closest("[data-remove-follower]");if(!b)return;followers.splice(Number(b.dataset.removeFollower),1);update();};
+
 document.querySelectorAll("[data-close]").forEach(b=>b.onclick=()=>closeModal(b.dataset.close));
-["retinueName","ordo","campaignNotes","leaderName","leaderDV","leaderRules"].forEach(id=>$(id).addEventListener("input",update));
+["retinueName","ordo","alignment","campaignNotes","leaderName","leaderLevel","leaderDV","leaderRules"].forEach(id=>$(id).addEventListener("input",update));
 $("ordo").addEventListener("change",()=>{renderCatalogue();update();});
-function getRoster(){return {app:"Acolyte Retinue Builder",version:1,retinue:{name:$("retinueName").value,ordo:$("ordo").value,campaignNotes:$("campaignNotes").value,leader:{name:$("leaderName").value,dv:Number($("leaderDV").value)||0,rules:$("leaderRules").value},followers,equipment:$("equipment").value},catalogue,calculated:{retinueDV:(Number($("leaderDV").value)||0)+followers.reduce((n,f)=>n+f.dv*f.qty,0),startingEP:(Number($("leaderDV").value)||0)+followers.reduce((n,f)=>n+f.dv*f.qty,0),startingAllowanceDV:5}};}
-function loadRoster(d){const r=d.retinue||d;$("retinueName").value=r.name||"";$("ordo").value=r.ordo||"";$("campaignNotes").value=r.campaignNotes||"";$("leaderName").value=r.leader?.name||"";$("leaderDV").value=r.leader?.dv??1;$("leaderRules").value=r.leader?.rules||"";$("equipment").value=r.equipment||"";followers=Array.isArray(r.followers)?r.followers:[];if(Array.isArray(d.catalogue)){catalogue=d.catalogue;localStorage.setItem(CATKEY,JSON.stringify(catalogue));}update();}
+function getRoster(){return {app:"Acolyte Retinue Builder",version:1,retinue:{name:$("retinueName").value,ordo:$("ordo").value,alignment:$("alignment").value,campaignNotes:$("campaignNotes").value,leader:{name:$("leaderName").value,level:Number($("leaderLevel").value)||1,dv:Number($("leaderDV").value)||0,rules:$("leaderRules").value},followers,followerSlots,equipment:$("equipment").value},catalogue,calculated:{retinueDV:(Number($("leaderDV").value)||0)+followers.reduce((n,f)=>n+(f?f.dv:0),0),startingEP:(Number($("leaderDV").value)||0)+followers.reduce((n,f)=>n+f.dv*f.qty,0),startingAllowanceDV:5}};}
+function loadRoster(d){const r=d.retinue||d;$("retinueName").value=r.name||"";$("ordo").value=r.ordo||"";$("alignment").value=r.alignment||"";$("campaignNotes").value=r.campaignNotes||"";$("leaderName").value=r.leader?.name||"";$("leaderLevel").value=r.leader?.level??1;$("leaderDV").value=r.leader?.dv??1;$("leaderRules").value=r.leader?.rules||"";$("equipment").value=r.equipment||"";followers=Array.isArray(r.followers)?r.followers:[];followerSlots=Math.max(3,Number(r.followerSlots)||followers.length||3);while(followers.length<followerSlots)followers.push(null);if(Array.isArray(d.catalogue)){catalogue=d.catalogue;localStorage.setItem(CATKEY,JSON.stringify(catalogue));}update();}
 $("saveBtn").onclick=()=>{localStorage.setItem(KEY,JSON.stringify(getRoster()));$("saveStatus").textContent="Saved on this device · "+new Date().toLocaleString();};
 $("exportBtn").onclick=()=>{const blob=new Blob([JSON.stringify(getRoster(),null,2)],{type:"application/json"});const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="acolyte-retinue.json";a.click();URL.revokeObjectURL(a.href);};
 $("importBtn").onclick=()=>$("importFile").click();
 $("importFile").onchange=async e=>{const file=e.target.files[0];if(!file)return;try{loadRoster(JSON.parse(await file.text()));$("saveStatus").textContent="Roster imported. Save it to keep it on this device.";}catch(err){alert("That file could not be read as an Acolyte roster JSON.");}e.target.value="";};
-$("resetBtn").onclick=()=>{if(!confirm("Start a new retinue? Export your current roster first if you want to keep it."))return;followers=[];["retinueName","campaignNotes","leaderName","leaderRules","equipment"].forEach(id=>$(id).value="");$("ordo").value="";$("leaderDV").value=1;update();};
+$("resetBtn").onclick=()=>{if(!confirm("Start a new retinue? Export your current roster first if you want to keep it."))return;followers=[];followerSlots=3;["retinueName","campaignNotes","leaderName","leaderRules","equipment"].forEach(id=>$(id).value="");$("ordo").value="";$("alignment").value="";$("leaderLevel").value=1;$("leaderDV").value=1;update();};
 $("printBtn").onclick=()=>window.print();
 const saved=localStorage.getItem(KEY);if(saved){try{loadRoster(JSON.parse(saved));$("saveStatus").textContent="Loaded saved roster from this device.";}catch(e){update();}}else update();
 </script>
