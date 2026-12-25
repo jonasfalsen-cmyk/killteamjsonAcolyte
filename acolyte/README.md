@@ -11,7 +11,10 @@ This folder contains the first custom Acolyte layer alongside the upstream Kill 
 ## Confirmed campaign baseline
 
 - Starting retinue DV allowance: **5**.
-- Starting EP: **equal to the selected leader's DV**.
+- Every operative, including the leader, has an individual DV (often 1).
+- Retinue DV is the sum of the DV of all operatives in the retinue.
+- Starting retinue DV allowance: **5**, including the leader.
+- Starting EP: **equal to the retinue's combined DV**.
 - Standard follower WP limit: **3**.
 - Individual followers may override the standard WP limit.
 - Followers marked `availability: "shared"` are available to every Ordo.
