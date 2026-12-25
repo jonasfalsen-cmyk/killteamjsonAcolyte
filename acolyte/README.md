@@ -1,20 +1,29 @@
 # Acolyte foundation
 
-This folder contains the first custom Acolyte layer alongside the upstream Kill Team JSON dataset. The existing compendium files are intentionally left untouched.
+This folder contains the custom Acolyte layer alongside the upstream Kill Team JSON dataset. The existing compendium files are intentionally left untouched.
 
-## Files
+## Web builder
 
-- `retinue.schema.json` describes the custom campaign data: Ordos, leaders, followers, equipment and conditional rules.
-- `rules.js` contains pure JavaScript helpers for rule filtering, follower availability, starting resources and basic retinue validation.
-- `rules.test.js` exercises the agreed baseline rules using Node's built-in test runner.
+A first browser-based retinue builder is available at the repository root: [`index.html`](../index.html).
+
+It currently supports:
+- Retinue name, Ordo, campaign notes and leader details.
+- A follower catalogue with shared or Ordo-specific availability, default DV and WP limit.
+- Adding multiple follower operatives and setting their DV.
+- Live Retinue DV and starting EP calculation.
+- The starting 5 DV allowance check.
+- Local save, JSON import/export and print layout.
+
+The first version is deliberately a usable prototype rather than a finished rules database. The follower catalogue starts empty so that it does not invent campaign entries or custom values. Add entries through **Manage follower catalogue**, or import a roster JSON. Equipment is recorded as notes until the authoritative equipment list and costs are integrated.
+
+To publish it with GitHub Pages, configure the repository's Pages source to deploy from branch `acolyte-foundation`, folder `/ (root)`. The page will then be available at the repository's GitHub Pages URL.
 
 ## Confirmed campaign baseline
 
-- Starting retinue DV allowance: **5**.
+- Starting retinue DV allowance: **5**, including the leader.
 - Every operative, including the leader, has an individual DV (often 1).
 - Retinue DV is the sum of the DV of all operatives in the retinue.
-- Starting retinue DV allowance: **5**, including the leader.
-- Starting EP: **equal to the retinue's combined DV**.
+- Starting EP is equal to the retinue's combined DV.
 - Standard follower WP limit: **3**.
 - Individual followers may override the standard WP limit.
 - Followers marked `availability: "shared"` are available to every Ordo.
@@ -50,4 +59,4 @@ node --test acolyte/rules.test.js
 
 ## Important scope note
 
-This is a foundation, not a complete roster builder. It deliberately does not invent follower entries, final statistics, recruitment prices, equipment costs, or unresolved campaign rules. Those should be populated from the custom rules material. The upstream Kill Team compendium remains a reference dataset, not the authority for Acolyte's custom values.
+The web prototype does not yet load the final custom follower, leader or equipment database, and it does not validate equipment costs or every conditional campaign rule. Those are the next integration steps. The upstream Kill Team compendium remains a reference dataset, not the authority for Acolyte's custom values.
